@@ -1,3 +1,12 @@
+# Datasets
+datasets/
+
+# Operation results
+output/
+
+# Windows links
+*.lnk
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
