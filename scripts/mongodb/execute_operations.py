@@ -49,25 +49,57 @@ def execute_operations(client, size, iterations):
 		result, time_taken = ExecuteUtils.operation3(db, 0)
 		op3Times.append(time_taken)
 
-	x = range(1, len(op1Times) + 1)
+	op1Avg = sum(op1Times) / len(op1Times)
+	op2Avg = sum(op2Times) / len(op2Times)
+	op3Avg = sum(op3Times) / len(op3Times)
+
+	operations = [
+		"Operation 1",
+		"Operation 2",
+		"Operation 3"
+	]
+
+	colors = [
+		"green",
+		"blue",
+		"red"
+	]
 
 	plt.figure(figsize=(10, 6))
 
-	plt.plot(x, op1Times, label="Operation 1", marker="o", color="green")
-	plt.plot(x, op2Times, label="Operation 2", marker="s", color="blue")
-	plt.plot(x, op3Times, label="Operation 3", marker="^", color="red")
-	plt.gca().xaxis.set_major_locator(MaxNLocator(integer=True))
-	plt.gca().yaxis.set_major_formatter(FormatStrFormatter('%.3f'))
+	time_taken = [op1Avg, op2Avg, op3Avg]
+	bars = plt.bar(operations, time_taken, color=colors)
+	for bar in bars:
+		height = bar.get_height()
+
+		plt.text(
+			bar.get_x() + bar.get_width() / 2,
+			height,
+			f"{height:.2f} s",
+			ha="center",
+			va="bottom",
+			fontsize=10,
+			fontweight="bold"
+		)
+
+	plt.ylim(top=max(time_taken) * 1.10)
 
 	plt.title(f"Execution Times ({size} dataset)")
-	plt.xlabel("Iteration")
+	plt.xlabel("Operation")
 	plt.ylabel("Execution time (s)")
-	plt.grid(True)
-	plt.legend()
 
+	plt.gca().yaxis.set_major_formatter(FormatStrFormatter('%.2f'))
+
+	plt.grid(axis="y", linestyle="--", alpha=0.6)
+
+	plt.tight_layout()
+
+	if not os.path.exists(OUTPUT_DIR):
+		os.makedirs(OUTPUT_DIR)
 	filepath = os.path.join(OUTPUT_DIR, f"execute_{size}_datasets_plot.png")
 	plt.savefig(filepath, dpi=300)
 	plt.close()
+
 	print("Done in {0:.2}s\n".format(time.time() - start_time_perf))
 
 	print("Done in {0:.2}s\n".format(time.time() - start_time))
