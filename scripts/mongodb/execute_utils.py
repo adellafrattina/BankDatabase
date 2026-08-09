@@ -617,6 +617,9 @@ class ExecuteUtils:
 			filename (string): the filename (without extension)
 		"""
 
+		if result is None:
+			print("Nothing to save to disk\n")
+			return
 		print(f"Saving operation result to '{os.path.join(OUTPUT_DIR, f"{filename}.json")}'...")
 		start_time = time.time()
 		count = 0
