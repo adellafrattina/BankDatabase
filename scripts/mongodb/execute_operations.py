@@ -10,65 +10,56 @@ from matplotlib.ticker import FormatStrFormatter
 from execute_utils import ExecuteUtils
 from execute_utils import OUTPUT_DIR
 
-DEFAULT_ITERATIONS = 16
-
 # Execute operations
-def execute_operations(client, size, iterations):
+def execute_operations(client, size):
 
 	start_time = time.time()
 	print(f"+---------------- Executing operations on {size} sized datasets ----------------+\n")
 
 	db = client[f"bank_{size}"]
 
-	print("Executing operation 1...")
-	result, time_taken = ExecuteUtils.operation1(db)
-	print("Done in {0:.2}s\n".format(time_taken))
-	ExecuteUtils.save_output(result, "operation1")
-	print("-----------------------------------------\n")
-	print("Executing operation 2...")
-	result, time_taken = ExecuteUtils.operation2(db)
-	print("Done in {0:.2}s\n".format(time_taken))
-	ExecuteUtils.save_output(result, "operation2")
-	print("-----------------------------------------\n")
-	print("Executing operation 3...")
-	result, time_taken = ExecuteUtils.operation3(db, 0)
-	print("Done in {0:.2}s\n".format(time_taken))
-	ExecuteUtils.save_output(result, "operation3")
-
-	start_time_perf = time.time()
-	print(f"Measuring average performance with {iterations} iterations...")
-
-	op1Times = []
-	op2Times = []
-	op3Times = []
-	for i in range(iterations):
-		result, time_taken = ExecuteUtils.operation1(db)
-		op1Times.append(time_taken)
-		result, time_taken = ExecuteUtils.operation2(db)
-		op2Times.append(time_taken)
-		result, time_taken = ExecuteUtils.operation3(db, 0)
-		op3Times.append(time_taken)
-
-	op1Avg = sum(op1Times) / len(op1Times)
-	op2Avg = sum(op2Times) / len(op2Times)
-	op3Avg = sum(op3Times) / len(op3Times)
-
 	operations = [
+		("operation1", lambda: ExecuteUtils.operation1(db)),
+		("operation2", lambda: ExecuteUtils.operation2(db)),
+		("operation3", lambda: ExecuteUtils.operation3(db, 0)),
+		("operation4", lambda: ExecuteUtils.operation4(db)),
+		("operation5", lambda: ExecuteUtils.operation5(db)),
+		("operation6", lambda: ExecuteUtils.operation6(db))
+	]
+
+	operations_time_taken = []
+	for name, operation in operations:
+		print(f"Executing {name}...")
+
+		result, time_taken = operation()
+		operations_time_taken.append(time_taken)
+
+		print("Done in {0:.2}s\n".format(time_taken))
+		ExecuteUtils.save_output(result, name)
+
+		print("-----------------------------------------\n")
+
+	operation_names = [
 		"Operation 1",
 		"Operation 2",
-		"Operation 3"
+		"Operation 3",
+		"Operation 4",
+		"Operation 5",
+		"Operation 6"
 	]
 
 	colors = [
 		"green",
 		"blue",
-		"red"
+		"red",
+		"cyan",
+		"orange",
+		"purple"
 	]
 
 	plt.figure(figsize=(10, 6))
 
-	time_taken = [op1Avg, op2Avg, op3Avg]
-	bars = plt.bar(operations, time_taken, color=colors)
+	bars = plt.bar(operation_names, operations_time_taken, color=colors)
 	for bar in bars:
 		height = bar.get_height()
 
@@ -82,7 +73,7 @@ def execute_operations(client, size, iterations):
 			fontweight="bold"
 		)
 
-	plt.ylim(top=max(time_taken) * 1.10)
+	plt.ylim(top=max(operations_time_taken) * 1.10)
 
 	plt.title(f"Execution Times ({size} dataset)")
 	plt.xlabel("Operation")
@@ -100,8 +91,6 @@ def execute_operations(client, size, iterations):
 	plt.savefig(filepath, dpi=300)
 	plt.close()
 
-	print("Done in {0:.2}s\n".format(time.time() - start_time_perf))
-
 	print("Done in {0:.2}s\n".format(time.time() - start_time))
 
 if __name__ == "__main__":
@@ -109,34 +98,15 @@ if __name__ == "__main__":
 	try:
 		client = MongoClient("mongodb://localhost:27017/")
 		sizes = ["small", "medium", "big"]
-		if len(sys.argv) > 2:
-			if sys.argv[1] not in sizes:
+		if len(sys.argv) > 1:
+			size = sys.argv[1]
+			if (size not in sizes):
 				raise Exception("You must specify a valid dataset size { 'small', 'medium', 'big' }")
 			else:
-				size = sys.argv[1]
-
-			if not sys.argv[2].isnumeric() or int(sys.argv[2]) <= 0:
-				raise Exception("You must specify a valid number of iterations (greater than 0)")
-			else:
-				repeat = int(sys.argv[2])
-
-			execute_operations(client, size, repeat)
-
-		elif len(sys.argv) > 1:
-			if sys.argv[1] in sizes:
-				size = sys.argv[1]
-				execute_operations(client, size, DEFAULT_ITERATIONS)
-			else:
-				if not sys.argv[1].isnumeric() or int(sys.argv[1]) <= 0:
-					raise Exception("You must specify a valid dataset size ('small', 'medium', 'big') or a valid number of iterations (greater than 0)")
-				else:
-					repeat = int(sys.argv[1])
-					for s in sizes:
-						execute_operations(client, s, repeat)
-
+				execute_operations(client, size)
 		else:
 			for s in sizes:
-				execute_operations(client, s, DEFAULT_ITERATIONS)
+				execute_operations(client, s)
 
 	except KeyboardInterrupt:
 		print("\n--- Script aborted ---")
