@@ -594,6 +594,20 @@ class ExecuteUtils:
 		end_time = time.time() - start_time
 		return None, end_time
 
+	# Execute operation 6
+	def operation6(db):
+		"""For each day of the week,
+		calculate the total number of transactions and
+		the proportion of transactions flagged as outliers
+		(as defined in operation 2).
+		Present the results in a summary table.
+
+		Args:
+			db (_type_): the mongodb instance
+		"""
+
+		return None, 0.0
+
 	# Save results to disk
 	def save_output(result, filename):
 		"""Save the result to the output directory in json format
