@@ -321,6 +321,56 @@ class ExecuteUtils:
 		end_time = time.time() - start_time
 		return result, end_time
 
+	# Execute operation 4
+	def operation4(db):
+		"""Extend transactions with required fields.
+
+		Args:
+			db (_type_): the mongodb instance
+		"""
+
+		pipeline = [
+			{
+				"$set": {
+					"payment_method": {
+						"$arrayElemAt": [
+							["credit card", "mobile payment", "paypal"],
+							{
+								"$floor": {
+									"$multiply": [{"$rand": {}}, 3]
+								}
+							}
+						]
+					},
+					"promotional_offer": {
+						"$arrayElemAt": [
+							[True, False],
+							{
+								"$floor": {
+									"$multiply": [{"$rand": {}}, 2]
+								}
+							}
+						]
+					},
+					"rating": {
+						"$add": [
+							1,
+							{
+								"$floor": {
+									"$multiply": [{"$rand": {}}, 4]
+								}
+							}
+						]
+					}
+				}
+			}
+		]
+
+		start_time = time.time()
+		db.transactions.update_many({}, pipeline)
+		end_time = time.time() - start_time
+		return None, end_time
+
 	# Save results to disk
 	def save_output(result, filename):
 		"""Save the result to the output directory in json format
