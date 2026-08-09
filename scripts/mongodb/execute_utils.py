@@ -371,6 +371,229 @@ class ExecuteUtils:
 		end_time = time.time() - start_time
 		return None, end_time
 
+	# Execute operation 5
+	def operation5(db):
+		"""Connect customers who have made at least
+		five transactions at the same terminal and have
+		an average satisfaction rating within 0.5 of each other as “frequent collaborators”.
+		Ensure this relationship is queryable.
+
+		Args:
+			db (_type_): the mongodb instance
+		"""
+
+		pipeline = [
+			{
+				"$setWindowFields": {
+					"partitionBy": "$customer_id",
+					"output": {
+						"customer_rating_avg": {
+							"$avg": "$rating",
+							"window": {
+								"documents": [
+									"unbounded",
+									"unbounded"
+								]
+							}
+						}
+					}
+				}
+			},
+			{
+				"$group": {
+					"_id": {
+						"customer": "$customer_id",
+						"terminal": "$terminal_id"
+					},
+					"tx_count": {
+						"$sum": 1
+					},
+					"rating_avg": {
+						"$first": "$customer_rating_avg"
+					}
+				}
+			},
+			{
+				"$match": {
+					"tx_count": {
+						"$gt": 4
+					}
+				}
+			},
+			{
+				"$group": {
+					"_id": "$_id.terminal",
+					"customers": {
+						"$push": {
+							"customer": "$_id.customer",
+							"tx_count": "$tx_count",
+							"rating_avg": "$rating_avg"
+						}
+					}
+				}
+			},
+			{
+				"$project": {
+					"_id": 0,
+					"terminal": "$_id",
+					"customers_count": {
+						"$size": "$customers"
+					},
+					"customers": {
+						"$sortArray": {
+							"input": "$customers",
+							"sortBy": {
+								"customer": 1
+							}
+						}
+					}
+				}
+			},
+			{
+				"$match": {
+					"customers_count": {
+						"$gt": 1
+					}
+				}
+			},
+			{
+				"$project": {
+					"_id": 0,
+					"terminal": "$terminal",
+					"pairs": {
+						"$reduce": {
+							"input": {
+								"$map": {
+									"input": {
+										"$range": [
+											0,
+											"$customers_count"
+										]
+									},
+									"as": "i",
+									"in": {
+										"$map": {
+											"input": {
+												"$range": [
+													{
+														"$add": [
+															"$$i",
+															1
+														]
+													},
+													"$customers_count"
+												]
+											},
+											"as": "j",
+											"in": {
+												"source": {
+													"$arrayElemAt": [
+														"$customers.customer",
+														"$$i"
+													]
+												},
+												"source_tx_count": {
+													"$arrayElemAt": [
+														"$customers.tx_count",
+														"$$i"
+													]
+												},
+												"source_rating_avg": {
+													"$arrayElemAt": [
+														"$customers.rating_avg",
+														"$$i"
+													]
+												},
+												"target": {
+													"$arrayElemAt": [
+														"$customers.customer",
+														"$$j"
+													]
+												},
+												"target_tx_count": {
+													"$arrayElemAt": [
+														"$customers.tx_count",
+														"$$j"
+													]
+												},
+												"target_rating_avg": {
+													"$arrayElemAt": [
+														"$customers.rating_avg",
+														"$$j"
+													]
+												}
+											}
+										}
+									}
+								}
+							},
+							"initialValue": [],
+							"in": {
+								"$concatArrays": [
+									"$$value",
+									"$$this"
+								]
+							}
+						}
+					}
+				}
+			},
+			{
+				"$unwind": "$pairs"
+			},
+			{
+				"$match": {
+					"$expr": {
+						"$lte": [
+							{
+								"$abs": {
+									"$subtract": [
+										"$pairs.source_rating_avg",
+										"$pairs.target_rating_avg"
+									]
+								}
+							},
+							0.5
+						]
+					}
+				}
+			},
+			{
+				"$group": {
+					"_id": {
+						"customer_id": "$pairs.source",
+						"collaborator": "$pairs.target"
+					}
+				}
+			},
+			{
+				"$project": {
+					"_id": 0,
+					"customer_id": "$_id.customer_id",
+					"collaborator": "$_id.collaborator"
+				}
+			},
+			{
+				"$sort": {
+					"customer_id": 1,
+					"collaborator": 1
+				}
+			},
+			{
+				"$merge": {
+					"into": "frequent_collaborators",
+					"whenMatched": "replace",
+					"whenNotMatched": "insert"
+				}
+			}
+		]
+
+		start_time = time.time()
+		db.frequent_collaborators.drop()
+		db.transactions.aggregate(pipeline, allowDiskUse=True)
+		end_time = time.time() - start_time
+		return None, end_time
+
 	# Save results to disk
 	def save_output(result, filename):
 		"""Save the result to the output directory in json format
