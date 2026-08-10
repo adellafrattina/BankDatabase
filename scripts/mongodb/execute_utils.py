@@ -653,7 +653,69 @@ class ExecuteUtils:
 			db (_type_): the mongodb instance
 		"""
 
-		return None, 0.0
+		pipeline = [
+			{
+				"$group": {
+					"_id": {
+						"$dayOfWeek": "$date"
+					},
+					"total_transactions": {
+						"$sum": 1
+					},
+					"outlier_transactions": {
+						"$sum": {
+							"$cond": [
+								"$potential_outlier",
+								1,
+								0
+							]
+						}
+					}
+				}
+			},
+			{
+				"$sort": {
+					"_id": 1
+				}
+			},
+			{
+				"$project": {
+					"_id": 0,
+					"day_of_week": {
+						"$arrayElemAt": [
+							[
+								"Monday",
+								"Tuesday",
+								"Wednesday",
+								"Thursday",
+								"Friday",
+								"Saturday",
+								"Sunday"
+							],
+							{
+								"$subtract": [
+									"$_id",
+									1
+								]
+							}
+						]
+					},
+					"total_transactions": "$total_transactions",
+					"outlier_transactions": "$outlier_transactions",
+					"outlier_proportion": {
+						"$divide": [
+							"$outlier_transactions",
+							"$total_transactions"
+						]
+					}
+				}
+			}
+		]
+
+		start_time = time.time()
+		result = db.transactions.aggregate(pipeline)
+		end_time = time.time() - start_time
+		return result, end_time
 
 	# Save results to disk
 	def save_output(result, filename):
