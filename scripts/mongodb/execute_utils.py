@@ -1,9 +1,12 @@
 import os
 import time
+import random
+
+from pymongo import UpdateOne
 
 from bson import json_util
 
-OUTPUT_DIR = os.path.join(os.path.join("..", ".."), "output")
+from load_datasets import OUTPUT_DIR
 
 class ExecuteUtils:
 
@@ -718,23 +721,25 @@ class ExecuteUtils:
 		return result, end_time
 
 	# Save results to disk
-	def save_output(result, filename):
+	def save_output(result, size, filename):
 		"""Save the result to the output directory in json format
 
 		Args:
 			result (cursor): the output result of an aggregation operation
+			size (int): the database size ('small', 'medium', 'big')
 			filename (string): the filename (without extension)
 		"""
 
 		if result is None:
 			print("Nothing to save to disk\n")
 			return
-		print(f"Saving operation result to '{os.path.join(OUTPUT_DIR, f"{filename}.json")}'...")
+		DIR = os.path.join(OUTPUT_DIR, size)
+		if not os.path.exists(DIR):
+			os.makedirs(DIR)
+		print(f"Saving operation result to '{os.path.join(DIR, f"{filename}.json")}'...")
 		start_time = time.time()
 		count = 0
-		if not os.path.exists(OUTPUT_DIR):
-			os.makedirs(OUTPUT_DIR)
-		with open(os.path.join(OUTPUT_DIR, f"{filename}.json"), "w") as f:
+		with open(os.path.join(DIR, f"{filename}.json"), "w") as f:
 			f.write("[\n")
 			first = True
 			for doc in result:

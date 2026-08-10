@@ -8,7 +8,7 @@ from matplotlib.ticker import MaxNLocator
 from matplotlib.ticker import FormatStrFormatter
 
 from execute_utils import ExecuteUtils
-from execute_utils import OUTPUT_DIR
+from load_datasets import OUTPUT_DIR
 
 # Execute operations
 def execute_operations(client, size):
@@ -35,7 +35,7 @@ def execute_operations(client, size):
 		operations_time_taken.append(time_taken)
 
 		print("Done in {0:.2}s\n".format(time_taken))
-		ExecuteUtils.save_output(result, name)
+		ExecuteUtils.save_output(result, size, name)
 
 		print("-----------------------------------------\n")
 
@@ -85,9 +85,10 @@ def execute_operations(client, size):
 
 	plt.tight_layout()
 
-	if not os.path.exists(OUTPUT_DIR):
-		os.makedirs(OUTPUT_DIR)
-	filepath = os.path.join(OUTPUT_DIR, f"execute_{size}_datasets_plot.png")
+	DIR = os.path.join(OUTPUT_DIR, size)
+	if not os.path.exists(DIR):
+		os.makedirs(DIR)
+	filepath = os.path.join(DIR, f"execute_operations_plot.png")
 	plt.savefig(filepath, dpi=300)
 	plt.close()
 

@@ -9,7 +9,7 @@ from matplotlib.ticker import FormatStrFormatter
 from load_utils import LoadUtils
 
 INPUT_DIR = os.path.join(os.path.join("..", ".."), "datasets")
-OUTPUT_DIR = os.path.join(os.path.join("..", ".."), "output")
+OUTPUT_DIR = os.path.join(os.path.join("..", ".."), os.path.join("output", "mongodb"))
 
 # Loading datasets
 def load_datasets(client, size):
@@ -84,9 +84,10 @@ def load_datasets(client, size):
 
 	plt.tight_layout()
 
-	if not os.path.exists(OUTPUT_DIR):
-		os.makedirs(OUTPUT_DIR)
-	filepath = os.path.join(OUTPUT_DIR, f"load_{size}_datasets_plot.png")
+	DIR = os.path.join(OUTPUT_DIR, size)
+	if not os.path.exists(DIR):
+		os.makedirs(DIR)
+	filepath = os.path.join(DIR, f"load_datasets_plot.png")
 	plt.savefig(filepath, dpi=300)
 	plt.close()
 
