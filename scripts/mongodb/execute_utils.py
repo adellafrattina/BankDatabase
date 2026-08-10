@@ -1,8 +1,5 @@
 import os
 import time
-import random
-
-from pymongo import UpdateOne
 
 from bson import json_util
 

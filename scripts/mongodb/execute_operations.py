@@ -4,7 +4,6 @@ import time
 
 from pymongo import MongoClient
 from matplotlib import pyplot as plt
-from matplotlib.ticker import MaxNLocator
 from matplotlib.ticker import FormatStrFormatter
 
 from execute_utils import ExecuteUtils
