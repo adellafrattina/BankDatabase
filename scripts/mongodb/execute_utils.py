@@ -323,7 +323,7 @@ class ExecuteUtils:
 
 	# Execute operation 4
 	def operation4(db):
-		"""Extend transactions with required fields.
+		"""Extend transactions with deterministic pseudo-random fields.
 
 		Args:
 			db (_type_): the mongodb instance
@@ -332,43 +332,90 @@ class ExecuteUtils:
 		pipeline = [
 			{
 				"$set": {
+					"_seed": {
+						"$concat": [
+							{"$toString": "$customer_id"},
+							"|",
+							{"$toString": "$terminal_id"},
+							"|",
+							{"$toString": "$date"},
+						]
+					}
+				}
+			},
+			{
+				"$set": {
 					"payment_method": {
 						"$arrayElemAt": [
 							["credit card", "mobile payment", "paypal"],
 							{
-								"$floor": {
-									"$multiply": [{"$rand": {}}, 3]
-								}
-							}
+								"$mod": [
+									{
+										"$abs": {
+											"$toHashedIndexKey": {
+												"$concat": [
+													"$_seed",
+													"|payment",
+												]
+											}
+										}
+									},
+									3,
+								]
+							},
 						]
 					},
 					"promotional_offer": {
-						"$arrayElemAt": [
-							[True, False],
+						"$eq": [
 							{
-								"$floor": {
-									"$multiply": [{"$rand": {}}, 2]
-								}
-							}
+								"$mod": [
+									{
+										"$abs": {
+											"$toHashedIndexKey": {
+												"$concat": [
+													"$_seed",
+													"|promotion",
+												]
+											}
+										}
+									},
+									2,
+								]
+							},
+							0,
 						]
 					},
 					"rating": {
 						"$add": [
 							1,
 							{
-								"$floor": {
-									"$multiply": [{"$rand": {}}, 4]
-								}
-							}
+								"$mod": [
+									{
+										"$abs": {
+											"$toHashedIndexKey": {
+												"$concat": [
+													"$_seed",
+													"|rating",
+												]
+											}
+										}
+									},
+									4,
+								]
+							},
 						]
-					}
+					},
 				}
-			}
+			},
+			{
+				"$unset": "_seed"
+			},
 		]
 
 		start_time = time.time()
 		db.transactions.update_many({}, pipeline)
 		end_time = time.time() - start_time
+
 		return None, end_time
 
 	# Execute operation 5
