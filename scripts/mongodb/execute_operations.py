@@ -5,9 +5,12 @@ import time
 from pymongo import MongoClient
 from matplotlib import pyplot as plt
 from matplotlib.ticker import FormatStrFormatter
+import pandas as pd
 
 from execute_utils import ExecuteUtils
 from load_datasets import OUTPUT_DIR
+
+FILE_NAME = "operations.csv"
 
 # Execute operations
 def execute_operations(client, size):
@@ -74,8 +77,7 @@ def execute_operations(client, size):
 
 	plt.ylim(top=max(operations_time_taken) * 1.10)
 
-	plt.title(f"Execution Times ({size} dataset)")
-	plt.xlabel("Operation")
+	plt.title(f"Execution times ({size} dataset)")
 	plt.ylabel("Execution time (s)")
 
 	plt.gca().yaxis.set_major_formatter(FormatStrFormatter('%.2f'))
@@ -91,7 +93,58 @@ def execute_operations(client, size):
 	plt.savefig(filepath, dpi=300)
 	plt.close()
 
+	filename = os.path.join(OUTPUT_DIR, FILE_NAME)
+	if not os.path.exists(filename):
+		df = pd.DataFrame(columns=operation_names)
+		df.to_csv(filename, index=False)
+
+	new_row = pd.DataFrame([{
+		f"Operation {i + 1}": time
+		for i, time in enumerate(operations_time_taken)
+	}])
+
+	new_row.to_csv(filename, mode="a", index=False, header=False)
+
 	print("Done in {0:.2}s\n".format(time.time() - start_time))
+
+def create_performance_plots():
+	df = pd.read_csv(os.path.join(OUTPUT_DIR, FILE_NAME))
+	sizes = ["small", "medium", "big"]
+	for column in df.columns:
+
+		plt.figure(figsize=(6, 4))
+
+		bars = plt.bar(sizes, df[column])
+		for bar in bars:
+			height = bar.get_height()
+
+			plt.text(
+				bar.get_x() + bar.get_width() / 2,
+				height,
+				f"{height:.2f} s",
+				ha="center",
+				va="bottom",
+				fontsize=10,
+				fontweight="bold"
+			)
+
+		plt.ylim(top=max(df[column]) * 1.10)
+
+		plt.title(f"Execution times for {column}")
+		plt.ylabel("Execution time (s)")
+
+		plt.gca().yaxis.set_major_formatter(FormatStrFormatter('%.2f'))
+
+		plt.grid(axis="y", linestyle="--", alpha=0.6)
+
+		plt.tight_layout()
+
+		DIR = os.path.join(OUTPUT_DIR, "time-plots")
+		if not os.path.exists(DIR):
+			os.makedirs(DIR)
+		plt.savefig(os.path.join(DIR, f"{column.replace(' ','_').lower()}.png"), dpi=300)
+
+		plt.close()
 
 if __name__ == "__main__":
 
@@ -105,8 +158,11 @@ if __name__ == "__main__":
 			else:
 				execute_operations(client, size)
 		else:
+			if os.path.exists(os.path.join(OUTPUT_DIR, FILE_NAME)):
+				os.remove(os.path.join(OUTPUT_DIR, FILE_NAME))
 			for s in sizes:
 				execute_operations(client, s)
+			create_performance_plots()
 
 	except KeyboardInterrupt:
 		print("\n--- Script aborted ---")
