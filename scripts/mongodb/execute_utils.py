@@ -409,7 +409,7 @@ class ExecuteUtils:
 			},
 			{
 				"$unset": "_seed"
-			},
+			}
 		]
 
 		start_time = time.time()
