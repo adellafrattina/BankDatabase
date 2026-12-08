@@ -684,13 +684,13 @@ class ExecuteUtils:
 					"day_of_week": {
 						"$arrayElemAt": [
 							[
+								"Sunday",
 								"Monday",
 								"Tuesday",
 								"Wednesday",
 								"Thursday",
 								"Friday",
-								"Saturday",
-								"Sunday"
+								"Saturday"
 							],
 							{
 								"$subtract": [
