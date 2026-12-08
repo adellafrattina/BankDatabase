@@ -83,8 +83,9 @@ class LoadUtils:
 						"quarter": "$quarter"
 					},
 					"median": {
-						"$median": {
+						"$percentile": {
 							"input": "$amount",
+							"p": [0.5],
 							"method": "approximate"
 						}
 					},
@@ -102,7 +103,9 @@ class LoadUtils:
 					"terminal_id": "$_id.terminal_id",
 					"year": "$_id.year",
 					"quarter": "$_id.quarter",
-					"median": "$median",
+					"median": {
+						"$arrayElemAt": ["$median", 0]
+					},
 					"transactions": "$transactions",
 					"previous_quarter": {
 						"year": {
