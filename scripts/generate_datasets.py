@@ -10,8 +10,8 @@ def generate_dataset_files(size, nb_days):
 	print(f"+---------------- Generating {size} sized datasets ----------------+\n")
 	print("--- Generation and Association ---\n")
 	(customer_profiles_table, terminal_profiles_table, transactions_df)=\
-		GenerateUtils.generate_datasets(n_customers = 5000,
-						n_terminals = 10000,
+		GenerateUtils.generate_datasets(n_customers = 4000,
+						n_terminals = 800,
 						nb_days = nb_days,
 						start_date = "2018-01-01",
 						r=5)
@@ -26,9 +26,9 @@ def generate_dataset_files(size, nb_days):
 if __name__ == "__main__":
 
 	sizes = {
-		"small": 150,
+		"small": 182,
 		"medium": 365,
-		"big": 1095
+		"big": 730
 	}
 
 	try:
