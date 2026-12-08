@@ -87,7 +87,7 @@ def load_datasets(client, size):
 	DIR = os.path.join(OUTPUT_DIR, size)
 	if not os.path.exists(DIR):
 		os.makedirs(DIR)
-	filepath = os.path.join(DIR, f"load_datasets_plot.png")
+	filepath = os.path.join(DIR, f"load_datasets_plot.pdf")
 	plt.savefig(filepath, dpi=300)
 	plt.close()
 

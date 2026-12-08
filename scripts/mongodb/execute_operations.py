@@ -89,7 +89,7 @@ def execute_operations(client, size):
 	DIR = os.path.join(OUTPUT_DIR, size)
 	if not os.path.exists(DIR):
 		os.makedirs(DIR)
-	filepath = os.path.join(DIR, f"execute_operations_plot.png")
+	filepath = os.path.join(DIR, f"execute_operations_plot.pdf")
 	plt.savefig(filepath, dpi=300)
 	plt.close()
 
@@ -142,7 +142,7 @@ def create_performance_plots():
 		DIR = os.path.join(OUTPUT_DIR, "time-plots")
 		if not os.path.exists(DIR):
 			os.makedirs(DIR)
-		plt.savefig(os.path.join(DIR, f"{column.replace(' ','_').lower()}.png"), dpi=300)
+		plt.savefig(os.path.join(DIR, f"{column.replace(' ','_').lower()}.pdf"), dpi=300)
 
 		plt.close()
 
