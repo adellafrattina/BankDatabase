@@ -173,9 +173,9 @@ class ExecuteUtils:
 		]
 
 		start_time = time.time()
-		result = db.terminal_quarter_stats.aggregate(pipeline)
+		db.terminal_quarter_stats.aggregate(pipeline)
 		end_time = time.time() - start_time
-		return result, end_time
+		return None, end_time
 
 	# Execute operation 3
 	def operation3(db, customer):
