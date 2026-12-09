@@ -104,7 +104,7 @@ def load_datasets(driver, size):
 
 	plt.ylim(top=max(time_taken) * 1.15 if max(time_taken) > 0 else 1)
 
-	plt.title(f"Loading Times Neo4j ({size} dataset)")
+	plt.title(f"Loading Times ({size} dataset)")
 	plt.xlabel("Operation")
 	plt.ylabel("Execution time (s)")
 
@@ -112,10 +112,11 @@ def load_datasets(driver, size):
 	plt.grid(axis="y", linestyle="--", alpha=0.6)
 	plt.tight_layout()
 
-	if not os.path.exists(OUTPUT_DIR):
-		os.makedirs(OUTPUT_DIR)
+	output_dir = os.path.join(OUTPUT_DIR, size)
+	if not os.path.exists(output_dir):
+		os.makedirs(output_dir)
 
-	filepath = os.path.join(OUTPUT_DIR, f"load_{size}_datasets_plot.pdf")
+	filepath = os.path.join(output_dir, f"load_datasets_plot.pdf")
 	plt.savefig(filepath)
 	plt.close()
 	print(f"Plot saved to '{filepath}'\n")
