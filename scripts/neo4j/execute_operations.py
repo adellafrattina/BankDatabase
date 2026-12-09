@@ -133,7 +133,7 @@ def plot_operations_comparison(results):
 		plt.ylim(top = max_time * 1.15 if max_time > 0 else 1)
 
 		plt.title(
-			f"{operation.capitalize()} performance comparison"
+			f"{operation.capitalize()} Performance Comparison"
 		)
 		plt.xlabel("Dataset size")
 		plt.ylabel("Execution time (s)")
