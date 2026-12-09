@@ -1,5 +1,4 @@
 #!/bin/bash
-cd scripts || exit 1
 docker compose up -d --wait
 docker compose ps
 echo
