@@ -56,8 +56,8 @@ def plot_outliers_by_day(records, size, output_dir):
 	plt.grid(axis="y", linestyle="--", alpha=0.6)
 	plt.tight_layout()
 
-	filepath = os.path.join(output_dir, f"outliers_by_day_{size}_plot.png")
-	plt.savefig(filepath, dpi=300)
+	filepath = os.path.join(output_dir, f"outliers_by_day_{size}_plot.pdf")
+	plt.savefig(filepath)
 	plt.close()
 
 	print(f"Saved outliers plot to '{filepath}'")
@@ -147,10 +147,10 @@ def plot_operations_comparison(results):
 
 		filepath = os.path.join(
 			performance_dir,
-			f"{operation}_performance.png"
+			f"{operation}_performance.pdf"
 		)
 
-		plt.savefig(filepath, dpi = 300)
+		plt.savefig(filepath)
 		plt.close()
 
 		print(f"Saved performance comparison: {filepath}")
@@ -250,8 +250,8 @@ def execute_operations(driver, size):
 	if not os.path.exists(OUTPUT_DIR):
 		os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-	filepath = os.path.join(OUTPUT_DIR, f"execute_{size}_datasets_plot.png")
-	plt.savefig(filepath, dpi=300)
+	filepath = os.path.join(OUTPUT_DIR, f"execute_{size}_datasets_plot.pdf")
+	plt.savefig(filepath)
 	plt.close()
 
 	print("Done in {0:.2f}s\n".format(time.time() - start_time))

@@ -115,8 +115,8 @@ def load_datasets(driver, size):
 	if not os.path.exists(OUTPUT_DIR):
 		os.makedirs(OUTPUT_DIR)
 
-	filepath = os.path.join(OUTPUT_DIR, f"load_{size}_datasets_plot.png")
-	plt.savefig(filepath, dpi=300)
+	filepath = os.path.join(OUTPUT_DIR, f"load_{size}_datasets_plot.pdf")
+	plt.savefig(filepath)
 	plt.close()
 	print(f"Plot saved to '{filepath}'\n")
 
