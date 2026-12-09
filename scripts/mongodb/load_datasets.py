@@ -34,9 +34,9 @@ def load_datasets(client, size):
 	tt = LoadUtils.load_transactions(db, transactions_path)
 	time_taken.append(tt)
 	print(f"--- Creating required collections ---\n")
-	tt = LoadUtils.create_terminal_quarter_stats(db)
-	time_taken.append(tt)
 	tt = LoadUtils.create_neighbors(db)
+	time_taken.append(tt)
+	tt = LoadUtils.create_terminal_quarter_stats(db)
 	time_taken.append(tt)
 	print("Done in {0:.2}s\n".format(time.time() - start_time))
 
@@ -44,8 +44,8 @@ def load_datasets(client, size):
 		"Load customers",
 		"Load terminals",
 		"Load transactions",
-		"Create terminal\nquarter stats",
-		"Create neighbors"
+		"Create neighbors",
+		"Create terminal\nquarter stats"
 	]
 
 	colors = [

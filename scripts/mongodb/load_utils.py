@@ -55,6 +55,176 @@ class LoadUtils:
 		print("Done in {0:.2}s\n".format(time.time() - start_time))
 		return timer_end
 
+	# Create neighbors collection
+	def create_neighbors(db):
+		pipeline = [
+			{
+				"$group": {
+					"_id": "$customer_id",
+					"tx_count": {
+						"$sum": 1
+					},
+					"terminals": {
+						"$addToSet": "$terminal_id"
+					}
+				}
+			},
+			{
+				"$unwind": "$terminals"
+			},
+			{
+				"$group": {
+					"_id": "$terminals",
+					"customers": {
+						"$push": {
+							"customer": "$_id",
+							"tx_count": "$tx_count"
+						}
+					},
+					"customers_count": {
+						"$sum": 1
+					}
+				}
+			},
+			{
+				"$project": {
+					"_id": "$_id",
+					"customers": {
+						"$sortArray": {
+							"input": "$customers",
+							"sortBy": {
+								"customer": 1
+							}
+						}
+					},
+					"customers_count": "$customers_count"
+				}
+			},
+			{
+				"$project": {
+					"pairs": {
+						"$reduce": {
+							"input": {
+								"$map": {
+									"input": {
+										"$range": [
+											0,
+											"$customers_count"
+										]
+									},
+									"as": "i",
+									"in": {
+										"$map": {
+											"input": {
+												"$range": [
+													{
+														"$add": [
+															"$$i",
+															1
+														]
+													},
+													"$customers_count"
+												]
+											},
+											"as": "j",
+											"in": {
+												"source": {
+													"$arrayElemAt": [
+														"$customers.customer",
+														"$$i"
+													]
+												},
+												"source_tx_count": {
+													"$arrayElemAt": [
+														"$customers.tx_count",
+														"$$i"
+													]
+												},
+												"target": {
+													"$arrayElemAt": [
+														"$customers.customer",
+														"$$j"
+													]
+												},
+												"target_tx_count": {
+													"$arrayElemAt": [
+														"$customers.tx_count",
+														"$$j"
+													]
+												},
+												"terminal": "$_id"
+											}
+										}
+									}
+								}
+							},
+							"initialValue": [],
+							"in": {
+								"$concatArrays": [
+									"$$value",
+									"$$this"
+								]
+							}
+						}
+					}
+				}
+			},
+			{
+				"$unwind": "$pairs"
+			},
+			{
+				"$group": {
+					"_id": {
+						"source": "$pairs.source",
+						"target": "$pairs.target"
+					},
+					"source_tx_count": {
+						"$first": "$pairs.source_tx_count"
+					},
+					"target_tx_count": {
+						"$first": "$pairs.target_tx_count"
+					},
+					"shared_terminals": {
+						"$addToSet": "$pairs.terminal"
+					}
+				}
+			},
+			{
+				"$project": {
+					"_id": 0,
+					"source": {
+						"id": "$_id.source",
+						"transactions_count": "$source_tx_count"
+					},
+					"target": {
+						"id": "$_id.target",
+						"transactions_count": "$target_tx_count"
+					},
+					"shared_terminals_count": {
+						"$size": "$shared_terminals"
+					}
+				}
+			},
+			{
+				"$merge": {
+					"into": "neighbors",
+					"whenMatched": "replace",
+					"whenNotMatched": "insert"
+				}
+			}
+		]
+
+		start_time = time.time()
+		print("Creating neighbors collection...")
+		db.transactions.aggregate(pipeline)
+		print("Creating indexes...")
+		db.neighbors.create_index("source.id")
+		db.neighbors.create_index("target.id")
+		end_time = time.time() - start_time
+		print(f"Number of documents: {db.neighbors.count_documents({})}")
+		print("Done in {0:.2}s\n".format(end_time))
+		return end_time
+
 	# Create terminal quarter stats collection
 	def create_terminal_quarter_stats(db):
 		create_pipeline = [
@@ -235,175 +405,5 @@ class LoadUtils:
 		db.terminal_quarter_stats.aggregate(link_pipeline)
 		end_time = time.time() - start_time
 		print(f"Number of documents: {db.terminal_quarter_stats.count_documents({})}")
-		print("Done in {0:.2}s\n".format(end_time))
-		return end_time
-
-	# Create neighbors collection
-	def create_neighbors(db):
-		pipeline = [
-			{
-				"$group": {
-					"_id": "$customer_id",
-					"tx_count": {
-						"$sum": 1
-					},
-					"terminals": {
-						"$addToSet": "$terminal_id"
-					}
-				}
-			},
-			{
-				"$unwind": "$terminals"
-			},
-			{
-				"$group": {
-					"_id": "$terminals",
-					"customers": {
-						"$push": {
-							"customer": "$_id",
-							"tx_count": "$tx_count"
-						}
-					},
-					"customers_count": {
-						"$sum": 1
-					}
-				}
-			},
-			{
-				"$project": {
-					"_id": "$_id",
-					"customers": {
-						"$sortArray": {
-							"input": "$customers",
-							"sortBy": {
-								"customer": 1
-							}
-						}
-					},
-					"customers_count": "$customers_count"
-				}
-			},
-			{
-				"$project": {
-					"pairs": {
-						"$reduce": {
-							"input": {
-								"$map": {
-									"input": {
-										"$range": [
-											0,
-											"$customers_count"
-										]
-									},
-									"as": "i",
-									"in": {
-										"$map": {
-											"input": {
-												"$range": [
-													{
-														"$add": [
-															"$$i",
-															1
-														]
-													},
-													"$customers_count"
-												]
-											},
-											"as": "j",
-											"in": {
-												"source": {
-													"$arrayElemAt": [
-														"$customers.customer",
-														"$$i"
-													]
-												},
-												"source_tx_count": {
-													"$arrayElemAt": [
-														"$customers.tx_count",
-														"$$i"
-													]
-												},
-												"target": {
-													"$arrayElemAt": [
-														"$customers.customer",
-														"$$j"
-													]
-												},
-												"target_tx_count": {
-													"$arrayElemAt": [
-														"$customers.tx_count",
-														"$$j"
-													]
-												},
-												"terminal": "$_id"
-											}
-										}
-									}
-								}
-							},
-							"initialValue": [],
-							"in": {
-								"$concatArrays": [
-									"$$value",
-									"$$this"
-								]
-							}
-						}
-					}
-				}
-			},
-			{
-				"$unwind": "$pairs"
-			},
-			{
-				"$group": {
-					"_id": {
-						"source": "$pairs.source",
-						"target": "$pairs.target"
-					},
-					"source_tx_count": {
-						"$first": "$pairs.source_tx_count"
-					},
-					"target_tx_count": {
-						"$first": "$pairs.target_tx_count"
-					},
-					"shared_terminals": {
-						"$addToSet": "$pairs.terminal"
-					}
-				}
-			},
-			{
-				"$project": {
-					"_id": 0,
-					"source": {
-						"id": "$_id.source",
-						"transactions_count": "$source_tx_count"
-					},
-					"target": {
-						"id": "$_id.target",
-						"transactions_count": "$target_tx_count"
-					},
-					"shared_terminals_count": {
-						"$size": "$shared_terminals"
-					}
-				}
-			},
-			{
-				"$merge": {
-					"into": "neighbors",
-					"whenMatched": "replace",
-					"whenNotMatched": "insert"
-				}
-			}
-		]
-
-		start_time = time.time()
-		print("Creating neighbors collection...")
-		db.transactions.aggregate(pipeline)
-		print("Creating indexes...")
-		db.neighbors.create_index("source.id")
-		db.neighbors.create_index("target.id")
-		end_time = time.time() - start_time
-		print(f"Number of documents: {db.neighbors.count_documents({})}")
 		print("Done in {0:.2}s\n".format(end_time))
 		return end_time
