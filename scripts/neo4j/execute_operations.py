@@ -63,7 +63,7 @@ def plot_outliers_by_day(records, size, output_dir):
 	print(f"Saved outliers plot to '{filepath}'")
 
 def save_performance_times(size, operation_times):
-	performance_dir = os.path.join(OUTPUT_DIR, "performance_plots")
+	performance_dir = os.path.join(OUTPUT_DIR, "time_plots")
 	os.makedirs(performance_dir, exist_ok=True)
 
 	results_file = os.path.join(
