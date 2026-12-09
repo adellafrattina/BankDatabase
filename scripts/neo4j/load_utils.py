@@ -1,8 +1,14 @@
 import csv
 import time
-
+import hashlib
 
 class LoadUtils:
+
+	@staticmethod
+	def warmup(driver, database):
+		with driver.session(database=database) as session:
+			result = session.run("RETURN 1 AS warmup")
+			result.consume()
 
 	@staticmethod
 	def _read_csv(path):
@@ -36,7 +42,7 @@ class LoadUtils:
 
 	@staticmethod
 	def load_customers(driver, path, batch_size=1000, database="neo4j"):
-		start_time = time.time()
+		
 		print(f"Reading '{path}'...")
 		rows = LoadUtils._read_csv(path)
 
@@ -54,19 +60,21 @@ class LoadUtils:
 		"""
 
 		print("Creating :Customer nodes...")
-		timer_start = time.time()
+		
 		with driver.session(database=database) as session:
+			start_time = time.perf_counter()
 			for batch in LoadUtils._batches(rows, batch_size):
 				session.run(query, rows=batch)
-		timer_end = time.time() - timer_start
+		
+		elapsed = time.perf_counter() - start_time
 
 		print(f"Loaded {len(rows)} :Customer nodes")
-		print("Done in {0:.2f}s\n".format(time.time() - start_time))
-		return timer_end
+		print("Done in {0:.2f}s\n".format(elapsed))
+		return elapsed
 
 	@staticmethod
 	def load_terminals(driver, path, batch_size=1000, database="neo4j"):
-		start_time = time.time()
+
 		print(f"Reading '{path}'...")
 		rows = LoadUtils._read_csv(path)
 
@@ -80,24 +88,34 @@ class LoadUtils:
 		"""
 
 		print("Creating :Terminal nodes...")
-		timer_start = time.time()
+
 		with driver.session(database=database) as session:
+			start_time = time.perf_counter()
 			for batch in LoadUtils._batches(rows, batch_size):
 				session.run(query, rows=batch)
-		timer_end = time.time() - timer_start
+
+		elapsed = time.perf_counter() - start_time
 
 		print(f"Loaded {len(rows)} :Terminal nodes")
-		print("Done in {0:.2f}s\n".format(time.time() - start_time))
-		return timer_end
+		print("Done in {0:.2f}s\n".format(elapsed))
+		return elapsed
 
 	@staticmethod
 	def load_transactions(driver, path, batch_size=1000, database="neo4j"):
-		start_time = time.time()
 		print(f"Reading '{path}'...")
 		rows = LoadUtils._read_csv(path)
 
+		start_time = time.perf_counter()
 		for i, row in enumerate(rows):
-			row["transaction_id"] = i
+			seed = (
+				str(row["customer_id"]) + "|" +
+				str(row["terminal_id"]) + "|" +
+				str(row["date"]) + "|" +
+				str(i)
+			)
+
+			digest = hashlib.sha256(seed.encode("utf-8")).hexdigest()
+			row["transaction_id"] = int(digest[:15], 16)
 
 		query = """
 		UNWIND $rows AS row
@@ -120,19 +138,19 @@ class LoadUtils:
 		"""
 
 		print("Creating :Transaction nodes and relationships (:MADE, :AT)...")
-		timer_start = time.time()
+		
 		with driver.session(database=database) as session:
 			for batch in LoadUtils._batches(rows, batch_size):
 				session.run(query, rows=batch)
-		timer_end = time.time() - timer_start
+		
+		elapsed = time.perf_counter() - start_time
 
 		print(f"Loaded {len(rows)} :Transaction nodes and connected edges.")
-		print("Done in {0:.2f}s\n".format(time.time() - start_time))
-		return timer_end
+		print("Done in {0:.2f}s\n".format(elapsed))
+		return elapsed
 
 	@staticmethod
 	def create_topology_shortcuts(driver, database="neo4j"):
-		start_time = time.time()
 		print("Building :USED_TERMINAL topology shortcut edges...")
 
 		shortcut_query = """
@@ -149,19 +167,18 @@ class LoadUtils:
 		SET c.total_tx_count = total
 		"""
 
-		timer_start = time.time()
 		with driver.session(database=database) as session:
+			start_time = time.perf_counter()
 			session.run(shortcut_query)
 			session.run(count_query)
-		timer_end = time.time() - timer_start
+		elapsed = time.perf_counter() - start_time
 
 		print("Shortcut edges and transaction counters updated successfully.")
-		print("Done in {0:.2f}s\n".format(time.time() - start_time))
-		return timer_end
+		print("Done in {0:.2f}s\n".format(elapsed))
+		return elapsed
 
 	@staticmethod
 	def create_quarterly_stats(driver, database="neo4j"):
-		start_time = time.time()
 		print("Pre-computing quarterly medians and linking consecutive quarters...")
 
 		stats_query = """
@@ -183,12 +200,12 @@ class LoadUtils:
 		MERGE (curr)-[:PREV_QUARTER]->(prev)
 		"""
 
-		timer_start = time.time()
 		with driver.session(database=database) as session:
+			start_time = time.perf_counter()
 			session.run(stats_query)
 			session.run(link_quarters_query)
-		timer_end = time.time() - timer_start
+		elapsed = time.perf_counter() - start_time
 
 		print("QuarterlyStats nodes created and linked.")
-		print("Done in {0:.2f}s\n".format(time.time() - start_time))
-		return timer_end
+		print("Done in {0:.2f}s\n".format(elapsed))
+		return elapsed

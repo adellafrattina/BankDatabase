@@ -4,8 +4,13 @@ import time
 
 OUTPUT_DIR = os.path.join("..", "..", "output", "neo4j")
 
-
 class ExecuteUtils:
+
+	@staticmethod
+	def warmup(driver, database):
+		with driver.session(database=database) as session:
+			result = session.run("RETURN 1 AS warmup")
+			result.consume()
 
 	@staticmethod
 	def operation1(driver, database):
@@ -32,14 +37,14 @@ class ExecuteUtils:
 		"""
 
 		with driver.session(database=database) as session:
+			start_time = time.perf_counter()
 			result = session.run(query)
 			records = [record.data() for record in result]
 			summary = result.consume()
-			print("result_available_after (ms):", summary.result_available_after)
-			print("result_consumed_after (ms):", summary.result_consumed_after)
-			print("row count:", len(records))
 
-		return records, summary.result_available_after / 1000
+		elapsed = time.perf_counter() - start_time
+
+		return records, elapsed
 
 	@staticmethod
 	def operation2(driver, database):
@@ -49,28 +54,37 @@ class ExecuteUtils:
 		“potential outliers”.
 		"""
 		query = """
-		MATCH (t:Terminal)-[:HAS_STATS]->(curr_qs:QuarterlyStats)-[:PREV_QUARTER]->(prev_qs:QuarterlyStats)
+		MATCH (t:Terminal)-[:HAS_STATS]->(curr_qs:QuarterlyStats)
+				-[:PREV_QUARTER]->(prev_qs:QuarterlyStats)
 
 		MATCH (tx:Transaction)-[:AT]->(t)
-		WHERE tx.date.year = curr_qs.year 
-		AND tx.date.quarter = curr_qs.quarter
-		AND tx.amount > (prev_qs.median_amount * 1.30)
 
-		SET tx.terminal_id = t.terminal_id,
-			tx.latitude = t.latitude,
-			tx.longitude = t.longitude,
-			tx.prev_quarter_median = prev_qs.median_amount,
-			tx.is_outlier = true
+		WHERE tx.date.year = curr_qs.year
+			AND tx.date.quarter = curr_qs.quarter
+			AND tx.amount > prev_qs.median_amount * 1.30
 
-		RETURN count(tx) AS updated_transactions_count;
+		CALL (tx, t, prev_qs) {
+			SET tx.terminal_id = t.terminal_id,
+				tx.latitude = t.latitude,
+				tx.longitude = t.longitude,
+				tx.prev_quarter_median = prev_qs.median_amount,
+				tx.is_outlier = true
+		} IN TRANSACTIONS OF 10000 ROWS
+
+		RETURN count(tx) AS updated_transactions_count
 		"""
 
 		with driver.session(database=database) as session:
+			start_time = time.perf_counter()
 			result = session.run(query)
-			records = [record.data() for record in result]
+			record = result.single()
 			summary = result.consume()
 
-		return records, summary.result_available_after / 1000
+		elapsed = time.perf_counter() - start_time
+
+		return {
+			"updated_transactions_count": record
+		}, elapsed
 
 	@staticmethod
 	def operation3(driver, database, customer_id=0):
@@ -91,11 +105,14 @@ class ExecuteUtils:
 		"""
 
 		with driver.session(database=database) as session:
+			start_time = time.perf_counter()
 			result = session.run(query, customer_id=customer_id)
 			records = [record.data() for record in result]
 			summary = result.consume()
 
-		return records, summary.result_available_after / 1000
+		elapsed = time.perf_counter() - start_time
+
+		return records, elapsed
 
 	@staticmethod
 	def operation4(driver, database, batch_size=10000):
@@ -103,27 +120,30 @@ class ExecuteUtils:
 		extend_tx_query = """
 		MATCH (tx:Transaction)
 		WHERE tx.payment_method IS NULL
-		WITH tx LIMIT $batch_size
-		WITH tx, 
-			['credit card', 'mobile payment', 'paypal'] AS methods,
-			toInteger(tx.transaction_id) AS nid
-		SET tx.payment_method = methods[abs(nid * 31 + 7) % 3],
-			tx.promotional_offer = (abs(nid * 17 + 13) % 2) = 0,
-			tx.rating = 1 + (abs(nid * 13 + 19) % 4)
+
+		CALL (tx) {
+			WITH tx, tx.transaction_id AS h
+			SET tx.payment_method =
+					['credit card', 'mobile payment', 'paypal'][h % 3],
+				tx.promotional_offer = ((h + 1) % 2) = 0,
+				tx.rating = 1 + ((h + 2) % 4)
+		} IN TRANSACTIONS OF $batch_size ROWS
+
 		RETURN count(tx) AS updated_count
 		"""
 
-		total_server_time = 0.0
 		with driver.session(database=database) as session:
-			while True:
-				res = session.run(extend_tx_query, batch_size=batch_size)
-				count = res.single()["updated_count"]
-				summary = res.consume()
-				total_server_time += summary.result_available_after / 1000
-				if count == 0:
-					break
+			start_time = time.perf_counter()
+			result = session.run(extend_tx_query, batch_size=batch_size)
+			record = result.single()
+			summary = result.consume()
 
-		return {"status": "success"}, total_server_time
+		elapsed = time.perf_counter() - start_time
+		updated_count = record["updated_count"]
+
+		return {
+			"updated_count": updated_count,
+		}, elapsed
 
 	@staticmethod
 	def operation5(driver, database):
@@ -149,6 +169,7 @@ class ExecuteUtils:
 		"""
 
 		with driver.session(database=database) as session:
+			start_time = time.perf_counter()
 			res1 = session.run(avg_sat_query)
 			summary1 = res1.consume()
 
@@ -156,11 +177,9 @@ class ExecuteUtils:
 			matched_pairs = res2.single()["matched_pairs"]
 			summary2 = res2.consume()
 
-		total_server_time = (
-			summary1.result_available_after + summary2.result_available_after
-		) / 1000
+		elapsed = time.perf_counter() - start_time
 
-		return matched_pairs, total_server_time
+		return matched_pairs, elapsed
 
 	@classmethod
 	def extend_database(cls, driver, database):
@@ -191,23 +210,22 @@ class ExecuteUtils:
 		"""
 
 		with driver.session(database=database) as session:
+			start_time = time.perf_counter()
 			result = session.run(query)
 			records = [record.data() for record in result]
 			summary = result.consume()
 
-		return records, summary.result_available_after / 1000
+		elapsed = time.perf_counter() - start_time
+
+		return records, elapsed
 
 	@staticmethod
-	def save_output(result, filename):
-		"""Salva i risultati dell'operazione su disco in formato JSON."""
-		filepath = os.path.join(OUTPUT_DIR, f"{filename}.json")
-		print(f"Saving operation result to '{filepath}'...")
-		start_time = time.time()
+	def save_output(result, filename, output_dir=OUTPUT_DIR):
+		os.makedirs(output_dir, exist_ok=True)
 
-		if not os.path.exists(OUTPUT_DIR):
-			os.makedirs(OUTPUT_DIR, exist_ok=True)
+		filepath = os.path.join(output_dir, f"{filename}.json")
 
 		with open(filepath, "w", encoding="utf-8") as f:
-			json.dump(result, f, indent=4, default=str)
+			json.dump(result, f, indent=4, ensure_ascii=False)
 
-		print("Done in {0:.2f}s\n".format(time.time() - start_time))
+		print(f"Saved output to '{filepath}'")

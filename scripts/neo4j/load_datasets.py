@@ -50,6 +50,9 @@ def load_datasets(driver, size):
 	print(f"--- Loading {size} sized datasets from disk ---\n")
 	time_taken = []
 
+	print("Warming up Neo4j...")
+	LoadUtils.warmup(driver, database=db_name)
+
 	tt = LoadUtils.load_customers(driver, customers_path, database=db_name)
 	time_taken.append(tt)
 
