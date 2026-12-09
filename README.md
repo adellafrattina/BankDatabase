@@ -65,14 +65,26 @@ These scripts automatically:
 
 ## Requirements
 
+### Python
+
 Before running the project, make sure you have the following installed:
 
-- Python **3.10+**
-- `pandas` **2.3.2**
-- `matplotlib` **3.10.5**
+- Python **3.10** or above
+- `pandas` **2.3.2** or above
+- `matplotlib` **3.10.5** or above
+- `pymongo` **4.17.0** or above
+- `neo4j` **6.2.0** or above
 
 You can install the required Python packages with:
 
 ```bash
 pip install -r requirements.txt
 ```
+
+### MongoDB
+
+You have to install **MongoDB Community Server 9.0.9** and create a new connection with the following URI: `mongodb://localhost:27017`.
+
+### Neo4j
+
+You have to install **Neo4j Desktop 2.2.1**, create a local instance and connect to it before running the build scripts. The only requirement is the instance password that must be `bankdatabase`.
