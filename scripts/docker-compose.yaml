@@ -1,4 +1,13 @@
 services:
+  mongodb-bank:
+    image: mongo:9.0.9
+    container_name: mongodb-bank
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb-bank-data:/data/db
+
   neo4j-bank:
     image: neo4j:5.26-enterprise
     container_name: neo4j-bank
@@ -15,4 +24,5 @@ services:
       retries: 30
 
 volumes:
+  mongodb-bank-data:
   neo4j-bank-data:
