@@ -56,8 +56,8 @@ def plot_outliers_by_day(records, size, output_dir):
 	plt.grid(axis="y", linestyle="--", alpha=0.6)
 	plt.tight_layout()
 
-	filepath = os.path.join(output_dir, f"outliers_by_day_{size}_plot.png")
-	plt.savefig(filepath, dpi=300)
+	filepath = os.path.join(output_dir, f"outliers_by_day_{size}_plot.pdf")
+	plt.savefig(filepath)
 	plt.close()
 
 	print(f"Saved outliers plot to '{filepath}'")
@@ -94,12 +94,12 @@ def plot_operations_comparison(results):
 	performance_dir = os.path.join(OUTPUT_DIR, "time_plots")
 	os.makedirs(performance_dir, exist_ok=True)
 	operations = [
-		"operation1",
-		"operation2",
-		"operation3",
-		"operation4",
-		"operation5",
-		"operation6",
+		"Operation 1",
+		"Operation 2",
+		"Operation 3",
+		"Operation 4",
+		"Operation 5",
+		"Operation 6",
 	]
 
 	for operation in operations:
@@ -133,7 +133,7 @@ def plot_operations_comparison(results):
 		plt.ylim(top = max_time * 1.15 if max_time > 0 else 1)
 
 		plt.title(
-			f"Neo4j {operation.capitalize()} performance comparison"
+			f"{operation.capitalize()} Performance Comparison"
 		)
 		plt.xlabel("Dataset size")
 		plt.ylabel("Execution time (s)")
@@ -147,10 +147,10 @@ def plot_operations_comparison(results):
 
 		filepath = os.path.join(
 			performance_dir,
-			f"{operation}_performance.png"
+			f"{operation.replace(' ','_').lower()}.pdf"
 		)
 
-		plt.savefig(filepath, dpi = 300)
+		plt.savefig(filepath)
 		plt.close()
 
 		print(f"Saved performance comparison: {filepath}")
@@ -172,12 +172,12 @@ def execute_operations(driver, size):
 	os.makedirs(output_dir, exist_ok=True)
 
 	operations = [
-		("operation1", lambda: ExecuteUtils.operation1(driver, database)),
-		("operation2", lambda: ExecuteUtils.operation2(driver, database)),
-		("operation3", lambda: ExecuteUtils.operation3(driver, database, customer_id=0)),
-		("operation4", lambda: ExecuteUtils.operation4(driver, database)),
-		("operation5", lambda: ExecuteUtils.operation5(driver, database)),
-		("operation6", lambda: ExecuteUtils.operation6(driver, database)),
+		("Operation 1", lambda: ExecuteUtils.operation1(driver, database)),
+		("Operation 2", lambda: ExecuteUtils.operation2(driver, database)),
+		("Operation 3", lambda: ExecuteUtils.operation3(driver, database, customer_id=0)),
+		("Operation 4", lambda: ExecuteUtils.operation4(driver, database)),
+		("Operation 5", lambda: ExecuteUtils.operation5(driver, database)),
+		("Operation 6", lambda: ExecuteUtils.operation6(driver, database)),
 	]
 
 	operations_time_taken = []
@@ -189,8 +189,10 @@ def execute_operations(driver, size):
 		operations_time_taken.append(time_taken)
 		operation_times[name] = time_taken
 
+		filename = name.replace(' ','_').lower()
+
 		print("Done in {0:.2f}ms\n".format(time_taken * 1000))
-		ExecuteUtils.save_output(result, name, output_dir)
+		ExecuteUtils.save_output(result, filename, output_dir)
 
 		if name == "operation6" and result:
 			plot_outliers_by_day(result, size, output_dir)
@@ -250,8 +252,8 @@ def execute_operations(driver, size):
 	if not os.path.exists(OUTPUT_DIR):
 		os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-	filepath = os.path.join(OUTPUT_DIR, f"execute_{size}_datasets_plot.png")
-	plt.savefig(filepath, dpi=300)
+	filepath = os.path.join(OUTPUT_DIR, f"execute_operations_plot.pdf")
+	plt.savefig(filepath)
 	plt.close()
 
 	print("Done in {0:.2f}s\n".format(time.time() - start_time))
