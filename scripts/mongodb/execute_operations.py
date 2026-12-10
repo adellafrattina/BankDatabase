@@ -80,7 +80,7 @@ def execute_operations(client, size):
 	plt.ylim(top=max(operations_time_taken) * 1.10)
 
 	plt.title(f"Execution Times ({size} dataset)")
-	plt.ylabel("Execution time (s)")
+	plt.ylabel("Time (s)")
 
 	plt.gca().yaxis.set_major_formatter(FormatStrFormatter('%.2f'))
 
@@ -133,7 +133,7 @@ def create_performance_plots():
 		plt.ylim(top=max(df[column]) * 1.10)
 
 		plt.title(f"{column} Performance Comparison")
-		plt.ylabel("Execution time (s)")
+		plt.ylabel("Time (s)")
 
 		plt.gca().yaxis.set_major_formatter(FormatStrFormatter('%.2f'))
 
