@@ -76,10 +76,10 @@ Before running the project, make sure you have the following installed:
 
 - Docker **29.10.1** or above
 - Python **3.10** or above
-- `pandas` **2.3.2** or above
-- `matplotlib` **3.10.5** or above
-- `pymongo` **4.17.0** or above
-- `neo4j` **6.2.0** or above
+- `pandas` **3.1.2** or above
+- `matplotlib` **3.11.2** or above
+- `pymongo` **4.20.2** or above
+- `neo4j` **6.4.1** or above
 
 You can install the required Python packages with:
 
