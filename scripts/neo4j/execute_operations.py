@@ -135,8 +135,7 @@ def plot_operations_comparison(results):
 		plt.title(
 			f"{operation.capitalize()} Performance Comparison"
 		)
-		plt.xlabel("Dataset size")
-		plt.ylabel("Execution time (s)")
+		plt.ylabel("Time (s)")
 
 		plt.gca().yaxis.set_major_formatter(
 			FormatStrFormatter("%.2f")
@@ -240,9 +239,9 @@ def execute_operations(driver, size):
 
 	plt.ylim(top=max(operations_time_taken_s) * 1.10 if operations_time_taken_s else 1)
 
-	plt.title(f"Neo4j Execution Times ({size} dataset)")
+	plt.title(f"Execution Times ({size} dataset)")
 	plt.xlabel("Operation")
-	plt.ylabel("Execution time (s)")
+	plt.ylabel("Time (s)")
 
 	plt.gca().yaxis.set_major_formatter(FormatStrFormatter("%.2f"))
 	plt.grid(axis="y", linestyle="--", alpha=0.6)
@@ -252,7 +251,7 @@ def execute_operations(driver, size):
 	if not os.path.exists(OUTPUT_DIR):
 		os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-	filepath = os.path.join(OUTPUT_DIR, f"execute_operations_plot.pdf")
+	filepath = os.path.join(OUTPUT_DIR, size, f"execute_operations_plot.pdf")
 	plt.savefig(filepath)
 	plt.close()
 
@@ -289,6 +288,3 @@ if __name__ == "__main__":
 		with open("error.log", "w", encoding="utf-8") as f:
 			traceback.print_exc(file=f)
 		print("Error details saved in file 'error.log'\n")
-
-	finally:
-		input("\nPress [ENTER] to close this window...")

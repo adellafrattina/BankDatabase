@@ -106,7 +106,7 @@ def load_datasets(driver, size):
 
 	plt.title(f"Loading Times ({size} dataset)")
 	plt.xlabel("Operation")
-	plt.ylabel("Execution time (s)")
+	plt.ylabel("Time (s)")
 
 	plt.gca().yaxis.set_major_formatter(FormatStrFormatter('%.2f'))
 	plt.grid(axis="y", linestyle="--", alpha=0.6)
