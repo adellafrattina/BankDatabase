@@ -75,8 +75,7 @@ def load_datasets(client, size):
 	plt.ylim(top=max(time_taken) * 1.10)
 
 	plt.title(f"Loading Times ({size} dataset)")
-	plt.xlabel("Operation")
-	plt.ylabel("Execution time (s)")
+	plt.ylabel("Time (s)")
 
 	plt.gca().yaxis.set_major_formatter(FormatStrFormatter('%.2f'))
 
