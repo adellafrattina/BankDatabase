@@ -288,6 +288,3 @@ if __name__ == "__main__":
 		with open("error.log", "w", encoding="utf-8") as f:
 			traceback.print_exc(file=f)
 		print("Error details saved in file 'error.log'\n")
-
-	finally:
-		input("\nPress [ENTER] to close this window...")
