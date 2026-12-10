@@ -135,7 +135,7 @@ def plot_operations_comparison(results):
 		plt.title(
 			f"{operation.capitalize()} Performance Comparison"
 		)
-		plt.ylabel("Execution time (s)")
+		plt.ylabel("Time (s)")
 
 		plt.gca().yaxis.set_major_formatter(
 			FormatStrFormatter("%.2f")
@@ -241,7 +241,7 @@ def execute_operations(driver, size):
 
 	plt.title(f"Execution Times ({size} dataset)")
 	plt.xlabel("Operation")
-	plt.ylabel("Execution time (s)")
+	plt.ylabel("Time (s)")
 
 	plt.gca().yaxis.set_major_formatter(FormatStrFormatter("%.2f"))
 	plt.grid(axis="y", linestyle="--", alpha=0.6)
