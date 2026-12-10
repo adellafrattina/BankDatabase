@@ -21,25 +21,13 @@ def execute_operations(client, size):
 	db = client[f"bank_{size}"]
 
 	operations = [
-		("operation1", lambda: ExecuteUtils.operation1(db)),
-		("operation2", lambda: ExecuteUtils.operation2(db)),
-		("operation3", lambda: ExecuteUtils.operation3(db, 0)),
-		("operation4", lambda: ExecuteUtils.operation4(db)),
-		("operation5", lambda: ExecuteUtils.operation5(db)),
-		("operation6", lambda: ExecuteUtils.operation6(db))
+		("operation_1", lambda: ExecuteUtils.operation1(db)),
+		("operation_2", lambda: ExecuteUtils.operation2(db)),
+		("operation_3", lambda: ExecuteUtils.operation3(db, 0)),
+		("operation_4", lambda: ExecuteUtils.operation4(db)),
+		("operation_5", lambda: ExecuteUtils.operation5(db)),
+		("operation_6", lambda: ExecuteUtils.operation6(db))
 	]
-
-	operations_time_taken = []
-	for name, operation in operations:
-		print(f"Executing {name}...")
-
-		result, time_taken = operation()
-		operations_time_taken.append(time_taken)
-
-		print("Done in {0:.2}s\n".format(time_taken))
-		ExecuteUtils.save_output(result, size, name)
-
-		print("-----------------------------------------\n")
 
 	operation_names = [
 		"Operation 1",
@@ -49,6 +37,20 @@ def execute_operations(client, size):
 		"Operation 5",
 		"Operation 6"
 	]
+
+	operations_time_taken = []
+	i = 0
+	for name, operation in operations:
+		print(f"Executing {operation_names[i]}...")
+
+		result, time_taken = operation()
+		operations_time_taken.append(time_taken)
+
+		print("Done in {0:.2}s\n".format(time_taken))
+		ExecuteUtils.save_output(result, size, name)
+		i += 1
+
+		print("-----------------------------------------\n")
 
 	colors = [
 		"green",
