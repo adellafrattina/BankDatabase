@@ -63,12 +63,8 @@ class ExecuteUtils:
 			AND tx.date.quarter = curr_qs.quarter
 			AND tx.amount > prev_qs.median_amount * 1.30
 
-		CALL (tx, t, prev_qs) {
-			SET tx.terminal_id = t.terminal_id,
-				tx.latitude = t.latitude,
-				tx.longitude = t.longitude,
-				tx.prev_quarter_median = prev_qs.median_amount,
-				tx.is_outlier = true
+		CALL (tx) {
+			SET tx.is_outlier = true
 		} IN TRANSACTIONS OF 10000 ROWS
 
 		RETURN count(tx) AS updated_transactions_count
