@@ -17,6 +17,74 @@ NEO4J_PASSWORD = "bankdatabase"
 INPUT_DIR = os.path.join(os.path.join("..", ".."), "datasets")
 OUTPUT_DIR = os.path.join(os.path.join("..", ".."), "output", "neo4j")
 
+LOAD_OPERATIONS = [
+	"Load customers",
+	"Load terminals",
+	"Load transactions",
+	"Create topology shortcuts",
+	"Create quarterly stats",
+]
+
+def save_load_times(size, time_taken):
+	time_dir = os.path.join(OUTPUT_DIR, "time_plots")
+	os.makedirs(time_dir, exist_ok=True)
+
+	results_file = os.path.join(time_dir, "load_times.json")
+
+	if os.path.exists(results_file):
+		with open(results_file, "r", encoding="utf-8") as f:
+			results = json.load(f)
+	else:
+		results = {}
+
+	results[size] = dict(zip(LOAD_OPERATIONS, time_taken))
+
+	with open(results_file, "w", encoding="utf-8") as f:
+		json.dump(results, f, indent=4)
+
+	return results
+
+def plot_load_comparison(results):
+	sizes = ["small", "medium", "big"]
+
+	if not all(size in results for size in sizes):
+		print("Waiting for loading data from all three datasets...")
+		return
+	
+	plots_dir = os.path.join(OUTPUT_DIR, "time_plots", "load")
+	os.makedirs(plots_dir, exist_ok=True)
+
+	for operation in LOAD_OPERATIONS:
+		times = [results[size][operation] for size in sizes]
+
+		plt.figure(figsize = (6, 4))
+		bars = plt.bar(sizes, times)
+
+		for bar in bars:
+			height = bar.get_height()
+			plt.text(
+				bar.get_x() + bar.get_width() / 2,
+				height,
+				f"{height:.2f} s",
+				ha = "center",
+				va = "bottom",
+				fontsize = 10,
+				fontweight = "bold"
+			)
+
+		plt.ylim(top = max(times) * 1.10 if max(times) > 0 else 1)
+
+		plt.title(f"{operation} Performance Comparison")
+		plt.ylabel("Time (s)")
+		plt.gca().yaxis.set_major_formatter(FormatStrFormatter("%.2f"))
+		plt.grid(axis = "y", linestyle = "--", alpha = 0.6)
+		plt.tight_layout()
+
+		filename = operation.replace(" ", "_").lower() + ".pdf"
+		plt.savefig(os.path.join(plots_dir, filename))
+		plt.close()
+
+		print(f"Saved load comparison: {os.path.join(plots_dir, filename)}")
 
 def load_datasets(driver, size):
 
@@ -73,6 +141,9 @@ def load_datasets(driver, size):
 
 	print("All operations complete in {0:.2f}s\n".format(time.time() - start_time))
 
+	all_results = save_load_times(size, time_taken)
+	plot_load_comparison(all_results)
+
 	operations = [
 		"Load customers",
 		"Load terminals",
@@ -122,26 +193,6 @@ def load_datasets(driver, size):
 	plt.savefig(filepath)
 	plt.close()
 	print(f"Plot saved to '{filepath}'\n")
-
-	# Save time taken to disk
-	performance_dir = os.path.join(OUTPUT_DIR)
-	os.makedirs(performance_dir, exist_ok=True)
-
-	results_file = os.path.join(
-		performance_dir,
-		"load_op.json"
-	)
-
-	if os.path.exists(results_file):
-		with open(results_file, "r", encoding="utf-8") as f:
-			results = json.load(f)
-	else:
-		results = {}
-
-	results[size] = time_taken
-
-	with open(results_file, "w", encoding="utf-8") as f:
-		json.dump(results, f, indent=4)
 
 if __name__ == "__main__":
 
