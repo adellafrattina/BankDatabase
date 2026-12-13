@@ -16,6 +16,7 @@ echo "+-- Neo4j --+"
 echo
 python3 load_datasets.py
 python3 execute_operations.py
+python3 compare_models.py
 cd .. || exit 1
 docker compose down
-read -r -p "Press Enter to exit..."
+read -p "Press ENTER to exit..."

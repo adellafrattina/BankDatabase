@@ -106,6 +106,45 @@ def load_datasets(client, size):
 
 	new_row.to_csv(filename, mode="a", index=False, header=False)
 
+def create_performance_plots():
+	df = pd.read_csv(os.path.join(OUTPUT_DIR, FILE_NAME))
+	sizes = ["small", "medium", "big"]
+	for column in df.columns:
+
+		plt.figure(figsize=(6, 4))
+
+		bars = plt.bar(sizes, df[column])
+		for bar in bars:
+			height = bar.get_height()
+
+			plt.text(
+				bar.get_x() + bar.get_width() / 2,
+				height,
+				f"{height:.2f} s",
+				ha="center",
+				va="bottom",
+				fontsize=10,
+				fontweight="bold"
+			)
+
+		plt.ylim(top=max(df[column]) * 1.10)
+
+		plt.title(f"{column} Performance Comparison")
+		plt.ylabel("Time (s)")
+
+		plt.gca().yaxis.set_major_formatter(FormatStrFormatter('%.2f'))
+
+		plt.grid(axis="y", linestyle="--", alpha=0.6)
+
+		plt.tight_layout()
+
+		DIR = os.path.join(OUTPUT_DIR, "time-plots")
+		if not os.path.exists(DIR):
+			os.makedirs(DIR)
+		plt.savefig(os.path.join(DIR, f"{column.replace(' ','_').replace("\n", "_").lower()}.pdf"), dpi=300)
+
+		plt.close()
+
 if __name__ == "__main__":
 
 	try:
@@ -120,6 +159,7 @@ if __name__ == "__main__":
 		else:
 			for s in sizes:
 				load_datasets(client, s)
+			create_performance_plots()
 	except KeyboardInterrupt:
 		print("\n--- Script aborted ---")
 	except Exception as e:
