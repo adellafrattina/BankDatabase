@@ -25,11 +25,12 @@ LOAD_OPERATIONS = [
 	"Create quarterly stats",
 ]
 
-def save_load_times(size, time_taken):
-	time_dir = os.path.join(OUTPUT_DIR, "time_plots")
-	os.makedirs(time_dir, exist_ok=True)
+def plot_load_comparison():
 
-	results_file = os.path.join(time_dir, "load_times.json")
+	results_file = os.path.join(
+		OUTPUT_DIR,
+		"load_op.json"
+	)
 
 	if os.path.exists(results_file):
 		with open(results_file, "r", encoding="utf-8") as f:
@@ -37,25 +38,17 @@ def save_load_times(size, time_taken):
 	else:
 		results = {}
 
-	results[size] = dict(zip(LOAD_OPERATIONS, time_taken))
-
-	with open(results_file, "w", encoding="utf-8") as f:
-		json.dump(results, f, indent=4)
-
-	return results
-
-def plot_load_comparison(results):
 	sizes = ["small", "medium", "big"]
 
 	if not all(size in results for size in sizes):
 		print("Waiting for loading data from all three datasets...")
 		return
 	
-	plots_dir = os.path.join(OUTPUT_DIR, "time_plots", "load")
+	plots_dir = os.path.join(OUTPUT_DIR, "time_plots")
 	os.makedirs(plots_dir, exist_ok=True)
 
-	for operation in LOAD_OPERATIONS:
-		times = [results[size][operation] for size in sizes]
+	for i, operation in enumerate(LOAD_OPERATIONS):
+		times = [results[size][i] for size in sizes]
 
 		plt.figure(figsize = (6, 4))
 		bars = plt.bar(sizes, times)
@@ -80,11 +73,11 @@ def plot_load_comparison(results):
 		plt.grid(axis = "y", linestyle = "--", alpha = 0.6)
 		plt.tight_layout()
 
-		filename = operation.replace(" ", "_").lower() + ".pdf"
-		plt.savefig(os.path.join(plots_dir, filename))
+		filepath = os.path.join(plots_dir, operation.replace(" ", "_").lower() + ".pdf")
+		plt.savefig(filepath)
 		plt.close()
 
-		print(f"Saved load comparison: {os.path.join(plots_dir, filename)}")
+		print(f"Saved load comparison: {filepath}")
 
 def load_datasets(driver, size):
 
@@ -141,9 +134,6 @@ def load_datasets(driver, size):
 
 	print("All operations complete in {0:.2f}s\n".format(time.time() - start_time))
 
-	all_results = save_load_times(size, time_taken)
-	plot_load_comparison(all_results)
-
 	operations = [
 		"Load customers",
 		"Load terminals",
@@ -194,6 +184,26 @@ def load_datasets(driver, size):
 	plt.close()
 	print(f"Plot saved to '{filepath}'\n")
 
+	# Save time taken to disk
+	performance_dir = os.path.join(OUTPUT_DIR)
+	os.makedirs(performance_dir, exist_ok=True)
+
+	results_file = os.path.join(
+		performance_dir,
+		"load_op.json"
+	)
+
+	if os.path.exists(results_file):
+		with open(results_file, "r", encoding="utf-8") as f:
+			results = json.load(f)
+	else:
+		results = {}
+
+	results[size] = time_taken
+
+	with open(results_file, "w", encoding="utf-8") as f:
+		json.dump(results, f, indent=4)
+
 if __name__ == "__main__":
 
 	driver = None
@@ -211,6 +221,7 @@ if __name__ == "__main__":
 		else:
 			for s in sizes:
 				load_datasets(driver, s)
+			plot_load_comparison()
 	except KeyboardInterrupt:
 		print("\n--- Script aborted ---")
 	except Exception as e:
