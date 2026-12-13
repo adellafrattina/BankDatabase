@@ -6,6 +6,8 @@ from matplotlib import pyplot as plt
 from matplotlib.ticker import FormatStrFormatter
 from neo4j import GraphDatabase
 
+import json
+
 from load_utils import LoadUtils
 
 NEO4J_URI = "bolt://localhost:7687"
@@ -121,6 +123,25 @@ def load_datasets(driver, size):
 	plt.close()
 	print(f"Plot saved to '{filepath}'\n")
 
+	# Save time taken to disk
+	performance_dir = os.path.join(OUTPUT_DIR)
+	os.makedirs(performance_dir, exist_ok=True)
+
+	results_file = os.path.join(
+		performance_dir,
+		"load_op.json"
+	)
+
+	if os.path.exists(results_file):
+		with open(results_file, "r", encoding="utf-8") as f:
+			results = json.load(f)
+	else:
+		results = {}
+
+	results[size] = time_taken
+
+	with open(results_file, "w", encoding="utf-8") as f:
+		json.dump(results, f, indent=4)
 
 if __name__ == "__main__":
 

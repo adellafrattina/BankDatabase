@@ -6,8 +6,11 @@ from pymongo import MongoClient
 from matplotlib import pyplot as plt
 from matplotlib.ticker import FormatStrFormatter
 
+import pandas as pd
+
 from load_utils import LoadUtils
 
+FILE_NAME = "load_op.csv"
 INPUT_DIR = os.path.join(os.path.join("..", ".."), "datasets")
 OUTPUT_DIR = os.path.join(os.path.join("..", ".."), os.path.join("output", "mongodb"))
 
@@ -89,6 +92,19 @@ def load_datasets(client, size):
 	filepath = os.path.join(DIR, f"load_datasets_plot.pdf")
 	plt.savefig(filepath, dpi=300)
 	plt.close()
+
+	# Save time taken to disk
+	filename = os.path.join(OUTPUT_DIR, FILE_NAME)
+	if not os.path.exists(filename):
+		df = pd.DataFrame(columns=operations)
+		df.to_csv(filename, index=False)
+
+	new_row = pd.DataFrame([{
+		f"Operation {i + 1}": time
+		for i, time in enumerate(time_taken)
+	}])
+
+	new_row.to_csv(filename, mode="a", index=False, header=False)
 
 if __name__ == "__main__":
 

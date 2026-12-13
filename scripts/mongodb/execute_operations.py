@@ -10,7 +10,7 @@ import pandas as pd
 from execute_utils import ExecuteUtils
 from load_datasets import OUTPUT_DIR
 
-FILE_NAME = "operations.csv"
+FILE_NAME = "exec_op.csv"
 
 # Execute operations
 def execute_operations(client, size):
@@ -95,6 +95,7 @@ def execute_operations(client, size):
 	plt.savefig(filepath, dpi=300)
 	plt.close()
 
+	# Save time taken to disk
 	filename = os.path.join(OUTPUT_DIR, FILE_NAME)
 	if not os.path.exists(filename):
 		df = pd.DataFrame(columns=operation_names)
