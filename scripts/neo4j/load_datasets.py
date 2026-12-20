@@ -17,6 +17,67 @@ NEO4J_PASSWORD = "bankdatabase"
 INPUT_DIR = os.path.join(os.path.join("..", ".."), "datasets")
 OUTPUT_DIR = os.path.join(os.path.join("..", ".."), "output", "neo4j")
 
+LOAD_OPERATIONS = [
+	"Load customers",
+	"Load terminals",
+	"Load transactions",
+	"Create topology shortcuts",
+	"Create quarterly stats",
+]
+
+def plot_load_comparison():
+
+	results_file = os.path.join(
+		OUTPUT_DIR,
+		"load_op.json"
+	)
+
+	if os.path.exists(results_file):
+		with open(results_file, "r", encoding="utf-8") as f:
+			results = json.load(f)
+	else:
+		results = {}
+
+	sizes = ["small", "medium", "big"]
+
+	if not all(size in results for size in sizes):
+		print("Waiting for loading data from all three datasets...")
+		return
+	
+	plots_dir = os.path.join(OUTPUT_DIR, "time_plots")
+	os.makedirs(plots_dir, exist_ok=True)
+
+	for i, operation in enumerate(LOAD_OPERATIONS):
+		times = [results[size][i] for size in sizes]
+
+		plt.figure(figsize = (6, 4))
+		bars = plt.bar(sizes, times)
+
+		for bar in bars:
+			height = bar.get_height()
+			plt.text(
+				bar.get_x() + bar.get_width() / 2,
+				height,
+				f"{height:.2f} s",
+				ha = "center",
+				va = "bottom",
+				fontsize = 10,
+				fontweight = "bold"
+			)
+
+		plt.ylim(top = max(times) * 1.10 if max(times) > 0 else 1)
+
+		plt.title(f"{operation} Performance Comparison")
+		plt.ylabel("Time (s)")
+		plt.gca().yaxis.set_major_formatter(FormatStrFormatter("%.2f"))
+		plt.grid(axis = "y", linestyle = "--", alpha = 0.6)
+		plt.tight_layout()
+
+		filepath = os.path.join(plots_dir, operation.replace(" ", "_").lower() + ".pdf")
+		plt.savefig(filepath)
+		plt.close()
+
+		print(f"Saved load comparison: {filepath}")
 
 def load_datasets(driver, size):
 
@@ -160,6 +221,7 @@ if __name__ == "__main__":
 		else:
 			for s in sizes:
 				load_datasets(driver, s)
+			plot_load_comparison()
 	except KeyboardInterrupt:
 		print("\n--- Script aborted ---")
 	except Exception as e:

@@ -16,5 +16,6 @@ echo +-- Neo4j--+
 echo.
 python load_datasets.py
 python execute_operations.py
+python compare_models.py
 docker compose down
 pause
